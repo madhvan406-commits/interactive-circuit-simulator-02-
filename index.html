@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CircuitLab Pro — Interactive MNA Circuit Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-pulse"></div>
+        <h1>CircuitLab <span>PRO</span></h1>
+        <span class="badge">MNA Physics Engine</span>
+      </div>
+
+      <div class="preset-group">
+        <label for="preset-select">Load Circuit:</label>
+        <select id="preset-select">
+          <option value="led">LED + Current Limiter</option>
+          <option value="rc">RC Transient Charge/Discharge</option>
+          <option value="bridge">Wheatstone Bridge</option>
+          <option value="divider">Voltage Divider</option>
+          <option value="empty">Blank Canvas</option>
+        </select>
+      </div>
+
+      <div class="sim-controls">
+        <button id="btn-run" class="btn btn-primary active">⏸ Pause Sim</button>
+        <button id="btn-step" class="btn btn-secondary" title="Step 1ms">⏭ Step</button>
+        <button id="btn-clear" class="btn btn-danger">🗑 Clear</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Left Component Palette -->
+      <aside class="palette">
+        <div class="panel-title">COMPONENTS</div>
+        <div class="tool-grid" id="palette-list">
+          <button class="tool-btn" data-type="wire" id="tool-wire">
+            <span class="icon">〰️</span>
+            <span>Wire (W)</span>
+          </button>
+          <button class="tool-btn" data-type="vsource">
+            <span class="icon">🔋</span>
+            <span>DC Source</span>
+          </button>
+          <button class="tool-btn" data-type="pulse">
+            <span class="icon">∿</span>
+            <span>Square Wave</span>
+          </button>
+          <button class="tool-btn" data-type="resistor">
+            <span class="icon">⚡</span>
+            <span>Resistor</span>
+          </button>
+          <button class="tool-btn" data-type="capacitor">
+            <span class="icon">⏸️</span>
+            <span>Capacitor</span>
+          </button>
+          <button class="tool-btn" data-type="led">
+            <span class="icon">💡</span>
+            <span>LED</span>
+          </button>
+          <button class="tool-btn" data-type="switch">
+            <span class="icon">🔘</span>
+            <span>Switch</span>
+          </button>
+          <button class="tool-btn" data-type="ground">
+            <span class="icon">⏚</span>
+            <span>Ground (GND)</span>
+          </button>
+        </div>
+
+        <div class="panel-title" style="margin-top: 18px;">SHORTCUTS</div>
+        <ul class="shortcuts">
+          <li><kbd>Click</kbd> Terminal to wire</li>
+          <li><kbd>R</kbd> Rotate selected</li>
+          <li><kbd>Space</kbd> Toggle Switch</li>
+          <li><kbd>Del</kbd> Delete selected</li>
+          <li><kbd>Esc</kbd> Cancel wire</li>
+        </ul>
+      </aside>
+
+      <!-- Center SVG Canvas -->
+      <main class="canvas-container" id="canvas-wrap">
+        <div class="hud-overlay">
+          <span id="sim-time">t = 0.00 ms</span>
+          <span id="status-msg">Ready • Click any component to inspect</span>
+        </div>
+        <svg id="circuit-svg" width="100%" height="100%">
+          <defs>
+            <pattern id="grid-pattern" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.1" fill="#232d42" />
+            </pattern>
+            <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid-pattern)" id="bg-grid" />
+          <g id="layer-wires"></g>
+          <g id="layer-electrons"></g>
+          <g id="layer-components"></g>
+          <g id="layer-preview"></g>
+        </svg>
+      </main>
+
+      <!-- Right Inspector & Oscilloscope -->
+      <aside class="inspector">
+        <div class="panel-title">LIVE MULTIMETER</div>
+        <div class="meter-card" id="inspector-card">
+          <div class="meter-header">
+            <span id="insp-name">No Selection</span>
+            <span id="insp-type" class="tag">IDLE</span>
+          </div>
+          <div class="readouts">
+            <div class="readout-box">
+              <span class="lbl">VOLTAGE (ΔV)</span>
+              <span class="val cyan" id="read-v">0.00 V</span>
+            </div>
+            <div class="readout-box">
+              <span class="lbl">CURRENT (I)</span>
+              <span class="val amber" id="read-i">0.00 mA</span>
+            </div>
+            <div class="readout-box">
+              <span class="lbl">POWER (P)</span>
+              <span class="val emerald" id="read-p">0.00 mW</span>
+            </div>
+          </div>
+
+          <div id="prop-editor" class="prop-editor hidden">
+            <label id="prop-label" for="prop-slider">Value</label>
+            <div class="slider-row">
+              <input type="range" id="prop-slider" />
+              <input type="number" id="prop-input" step="any" />
+            </div>
+            <div class="action-row">
+              <button id="btn-rotate" class="btn btn-secondary btn-sm">↻ Rotate (R)</button>
+              <button id="btn-toggle-sw" class="btn btn-secondary btn-sm hidden">Toggle Switch</button>
+              <button id="btn-delete" class="btn btn-danger btn-sm">Delete</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-title" style="margin-top: 16px;">OSCILLOSCOPE (PROBE)</div>
+        <div class="scope-box">
+          <canvas id="scope-canvas" width="270" height="150"></canvas>
+          <div class="scope-footer">
+            <span>Timebase: 5ms/div</span>
+            <span id="scope-peak">Peak: 0.00V</span>
+          </div>
+        </div>
+
+        <div class="panel-title" style="margin-top: 16px;">CIRCUIT HEALTH</div>
+        <div class="health-box" id="health-box">
+          ✅ All components operating within safe thermal limits.
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
