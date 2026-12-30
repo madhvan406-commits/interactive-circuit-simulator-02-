@@ -1,170 +1,478 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CircuitLab Pro — Interactive MNA Circuit Simulator</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Interactive Virtual Circuit Simulator powered by Modified Nodal Analysis (MNA), Ohm's Law, and Kirchhoff's Laws. Build, wire, and simulate DC circuits in real time.">
+  <title>VoltLab — Virtual Circuit Simulator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Header -->
-    <header class="topbar">
+    <!-- Top Application Bar -->
+    <header class="topbar" role="banner">
       <div class="brand">
-        <div class="logo-pulse"></div>
-        <h1>CircuitLab <span>PRO</span></h1>
-        <span class="badge">MNA Physics Engine</span>
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+            <rect x="1" y="1" width="30" height="30" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" stroke-opacity="0.6"/>
+            <path d="M6 16H11L13.5 9L18.5 23L21 16H26" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="6" cy="16" r="2" fill="#f59e0b"/>
+            <circle cx="26" cy="16" r="2" fill="#10b981"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>VoltLab</h1>
+          <span class="brand-subtitle">Virtual Circuit Simulator</span>
+        </div>
       </div>
 
-      <div class="preset-group">
-        <label for="preset-select">Load Circuit:</label>
-        <select id="preset-select">
-          <option value="led">LED + Current Limiter</option>
-          <option value="rc">RC Transient Charge/Discharge</option>
-          <option value="bridge">Wheatstone Bridge</option>
-          <option value="divider">Voltage Divider</option>
-          <option value="empty">Blank Canvas</option>
-        </select>
+      <!-- Primary Simulation Controls -->
+      <div class="sim-controls" role="toolbar" aria-label="Simulation controls">
+        <button id="btnStart" class="btn btn-primary" type="button" title="Start real-time circuit simulation (Ctrl+Enter)">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <path d="M5 3.8a1 1 0 0 1 1.52-.85l10 6.2a1 1 0 0 1 0 1.7l-10 6.2A1 1 0 0 1 5 16.2V3.8Z"/>
+          </svg>
+          <span>Start</span>
+        </button>
+        <button id="btnStop" class="btn btn-danger-soft" type="button" title="Stop simulation">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <rect x="4.5" y="4.5" width="11" height="11" rx="2"/>
+          </svg>
+          <span>Stop</span>
+        </button>
+
+        <button id="btnReset" class="btn btn-secondary" type="button" title="Reset simulation state and restore default circuit parameters">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.5 10a6.5 6.5 0 1 0 1.9-4.6L3.5 7.2"/>
+            <path d="M3.5 3.5v3.7h3.7"/>
+          </svg>
+          <span>Reset</span>
+        </button>
+
+        <button id="btnClear" class="btn btn-secondary" type="button" title="Clear all components and wires from the workspace">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h12M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6M6 6l.7 9.5a1.5 1.5 0 0 0 1.5 1.4h3.6a1.5 1.5 0 0 0 1.5-1.4L14 6"/>
+          </svg>
+          <span>Clear</span>
+        </button>
       </div>
 
-      <div class="sim-controls">
-        <button id="btn-run" class="btn btn-primary active">⏸ Pause Sim</button>
-        <button id="btn-step" class="btn btn-secondary" title="Step 1ms">⏭ Step</button>
-        <button id="btn-clear" class="btn btn-danger">🗑 Clear</button>
+      <!-- Preset Selector & Live Badge -->
+      <div class="topbar-right">
+        <div class="preset-group">
+          <label for="presetSelect" class="sr-only">Load Example Circuit</label>
+          <select id="presetSelect" class="preset-select" title="Load a pre-built example circuit">
+            <option value="starter">Example: Series Bulb &amp; Meters</option>
+            <option value="series">Example: Series Resistors (KVL)</option>
+            <option value="parallel">Example: Parallel Branches (KCL)</option>
+            <option value="divider">Example: Voltage Divider</option>
+            <option value="switchedParallel">Example: Switched Dual Bulbs</option>
+            <option value="shortDemo">Example: Short Circuit Warning</option>
+          </select>
+        </div>
+
+        <div id="headerStatusBadge" class="status-pill status-stopped" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="headerStatusText">Stopped</span>
+        </div>
       </div>
     </header>
 
-    <!-- Main Workspace -->
-    <div class="workspace">
-      <!-- Left Component Palette -->
-      <aside class="palette">
-        <div class="panel-title">COMPONENTS</div>
-        <div class="tool-grid" id="palette-list">
-          <button class="tool-btn" data-type="wire" id="tool-wire">
-            <span class="icon">〰️</span>
-            <span>Wire (W)</span>
+    <!-- Mobile Panel Tabs (shown only on small viewports) -->
+    <nav class="mobile-tabs" aria-label="Workspace panels">
+      <button class="mobile-tab" data-panel="library" type="button">Library</button>
+      <button class="mobile-tab active" data-panel="workspace" type="button">Workspace</button>
+      <button class="mobile-tab" data-panel="results" type="button">Results</button>
+    </nav>
+
+    <!-- Main 3-Column Engineering Workspace -->
+    <main class="main-layout" data-active-panel="workspace">
+      <!-- LEFT PANEL: Component Library -->
+      <aside class="panel panel-left" aria-label="Component Library">
+        <div class="panel-header">
+          <h2>Components</h2>
+          <span class="panel-tag">Drag or Click</span>
+        </div>accesskey
+        <div class="library-list" id="componentLibrary">
+          <button class="lib-item" type="button" draggable="true" data-type="battery" title="DC Voltage Source (drag onto workspace or click to add)">
+            <div class="lib-icon">
+              <svg viewBox="0 0 64 36" width="52" height="30" fill="none" aria-hidden="true">
+                <line x1="2" y1="18" x2="26" y2="18" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="26" y1="7" x2="26" y2="29" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>
+                <line x1="36" y1="12" x2="36" y2="24" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="36" y1="18" x2="62" y2="18" stroke="#94a3b8" stroke-width="2"/>
+                <text x="15" y="12" fill="#f43f5e" font-size="10" font-weight="700" font-family="monospace">+</text>
+                <text x="41" y="12" fill="#38bdf8" font-size="10" font-weight="700" font-family="monospace">−</text>
+              </svg>
+            </div>
+            <div class="lib-info">
+              <strong>Battery</strong>
+              <span>DC voltage source</span>
+            </div>
           </button>
-          <button class="tool-btn" data-type="vsource">
-            <span class="icon">🔋</span>
-            <span>DC Source</span>
+
+          <button class="lib-item" type="button" draggable="true" data-type="resistor" title="Fixed Resistor with dynamic color bands">
+            <div class="lib-icon">
+              <svg viewBox="0 0 64 36" width="52" height="30" fill="none" aria-hidden="true">
+                <line x1="2" y1="18" x2="14" y2="18" stroke="#94a3b8" stroke-width="2"/>
+                <rect x="14" y="11" width="36" height="14" rx="3" fill="#d6b888" stroke="#8f7245" stroke-width="1.5"/>
+                <rect x="20" y="11" width="3.5" height="14" fill="#7c2d12"/>
+                <rect x="27" y="11" width="3.5" height="14" fill="#111827"/>
+                <rect x="34" y="11" width="3.5" height="14" fill="#7c2d12"/>
+                <rect x="42" y="11" width="3" height="14" fill="#d97706"/>
+                <line x1="50" y1="18" x2="62" y2="18" stroke="#94a3b8" stroke-width="2"/>
+              </svg>
+            </div>
+            <div class="lib-info">
+              <strong>Resistor</strong>
+              <span>Fixed Ω load</span>
+            </div>
           </button>
-          <button class="tool-btn" data-type="pulse">
-            <span class="icon">∿</span>
-            <span>Square Wave</span>
+
+          <button class="lib-item" type="button" draggable="true" data-type="bulb" title="Incandescent Lamp / Bulb indicator">
+            <div class="lib-icon">
+              <svg viewBox="0 0 64 36" width="52" height="30" fill="none" aria-hidden="true">
+                <line x1="2" y1="18" x2="18" y2="18" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="46" y1="18" x2="62" y2="18" stroke="#94a3b8" stroke-width="2"/>
+                <circle cx="32" cy="18" r="12.5" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1.8"/>
+                <path d="M23 18h3l2-5 4 10 4-10 2 5h3" stroke="#fbbf24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="lib-info">
+              <strong>Bulb</strong>
+              <span>Luminous load</span>
+            </div>
           </button>
-          <button class="tool-btn" data-type="resistor">
-            <span class="icon">⚡</span>
-            <span>Resistor</span>
+
+          <button class="lib-item" type="button" draggable="true" data-type="switch" title="SPST Toggle Switch — click on canvas to open/close">
+            <div class="lib-icon">
+              <svg viewBox="0 0 64 36" width="52" height="30" fill="none" aria-hidden="true">
+                <line x1="2" y1="22" x2="18" y2="22" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="46" y1="22" x2="62" y2="22" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="20" y1="21" x2="43" y2="10" stroke="#e2e8f0" stroke-width="2.4" stroke-linecap="round"/>
+                <circle cx="19" cy="22" r="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+                <circle cx="45" cy="22" r="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+              </svg>
+            </div>
+            <div class="lib-info">
+              <strong>Switch</strong>
+              <span>Click to toggle</span>
+            </div>
+          </button><button class="lib-item lib-item-tool" id="btnWireTool" type="button" data-type="wire" title="Connect component terminals with wires (shortcut: W)">
+            <div class="lib-icon">
+              <svg viewBox="0 0 64 36" width="52" height="30" fill="none" aria-hidden="true">
+                <path d="M8 26 H28 Q32 26 32 22 V14 Q32 10 36 10 H56" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="8" cy="26" r="3.5" fill="#38bdf8"/>
+                <circle cx="56" cy="10" r="3.5" fill="#38bdf8"/>
+              </svg>
+            </div>
+            <div class="lib-info">
+              <strong>Wire Tool</strong>
+              <span>Connect pins (W)</span>
+            </div>
           </button>
-          <button class="tool-btn" data-type="capacitor">
-            <span class="icon">⏸️</span>
-            <span>Capacitor</span>
+
+          <div class="library-divider"><span>Measurement Instruments</span></div>
+
+          <button class="lib-item" type="button" draggable="true" data-type="ammeter" title="Ammeter — connect in series to measure current (A)">
+            <div class="lib-icon">
+              <svg viewBox="0 0 64 36" width="52" height="30" fill="none" aria-hidden="true">
+                <line x1="2" y1="18" x2="18" y2="18" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="46" y1="18" x2="62" y2="18" stroke="#94a3b8" stroke-width="2"/>
+                <circle cx="32" cy="18" r="13" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+                <text x="32" y="22.5" text-anchor="middle" fill="#10b981" font-size="14" font-weight="700" font-family="Inter,sans-serif">A</text>
+              </svg>
+            </div>
+            <div class="lib-info">
+              <strong>Ammeter</strong>
+              <span>Series current (A)</span>
+            </div>
           </button>
-          <button class="tool-btn" data-type="led">
-            <span class="icon">💡</span>
-            <span>LED</span>
-          </button>
-          <button class="tool-btn" data-type="switch">
-            <span class="icon">🔘</span>
-            <span>Switch</span>
-          </button>
-          <button class="tool-btn" data-type="ground">
-            <span class="icon">⏚</span>
-            <span>Ground (GND)</span>
+
+          <button class="lib-item" type="button" draggable="true" data-type="voltmeter" title="Voltmeter — connect in parallel to measure voltage (V)">
+            <div class="lib-icon">
+              <svg viewBox="0 0 64 36" width="52" height="30" fill="none" aria-hidden="true">
+                <line x1="2" y1="18" x2="18" y2="18" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="46" y1="18" x2="62" y2="18" stroke="#94a3b8" stroke-width="2"/>
+                <circle cx="32" cy="18" r="13" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+                <text x="32" y="22.5" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700" font-family="Inter,sans-serif">V</text>
+              </svg>
+            </div>
+            <div class="lib-info">
+              <strong>Voltmeter</strong>
+              <span>Parallel voltage (V)</span>
+            </div>
           </button>
         </div>
 
-        <div class="panel-title" style="margin-top: 18px;">SHORTCUTS</div>
-        <ul class="shortcuts">
-          <li><kbd>Click</kbd> Terminal to wire</li>
-          <li><kbd>R</kbd> Rotate selected</li>
-          <li><kbd>Space</kbd> Toggle Switch</li>
-          <li><kbd>Del</kbd> Delete selected</li>
-          <li><kbd>Esc</kbd> Cancel wire</li>
-        </ul>
+        <!-- Quick Tips Card -->
+        <div class="panel-section tips-card">
+          <h3>Quick Tips</h3>
+          <ul>
+            <li><kbd>Drag</kbd> or <kbd>Click</kbd> a part to place it on the grid.</li>
+            <li>Click/drag any <strong>terminal pin</strong> to draw a wire.</li>
+            <li>Click a <strong>Switch</strong> body to toggle Open / Closed.</li>
+            <li><kbd>R</kbd> rotates, <kbd>Del</kbd> removes, <kbd>Ctrl+Z</kbd> undoes.</li>
+            <li>Place <strong>Ammeters</strong> in series and <strong>Voltmeters</strong> in parallel.</li>
+          </ul>
+        </div>
       </aside>
 
-      <!-- Center SVG Canvas -->
-      <main class="canvas-container" id="canvas-wrap">
-        <div class="hud-overlay">
-          <span id="sim-time">t = 0.00 ms</span>
-          <span id="status-msg">Ready • Click any component to inspect</span>
+      <!-- CENTER PANEL: Interactive SVG Circuit Workspace -->
+      <section class="panel panel-center" aria-label="Circuit Workspace">
+        <!-- Workspace Floating Toolbar -->
+        <div class="canvas-toolbar">
+          <div class="toolbar-group" role="group" aria-label="Interaction mode">
+            <button id="modeSelect" class="tool-btn active" type="button" title="Select and move components (V)">
+              <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <path d="M4.5 2.5 15.5 10l-4.8 1.2L8.2 16 4.5 2.5Z"/>
+              </svg>
+              <span>Select</span>
+            </button>
+            <button id="modeWire" class="tool-btn" type="button" title="Draw connecting wires (W)">
+              <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M3 15h5a2 2 0 0 0 2-2V7a2 2 0 0 1 2-2h5"/>
+                <circle cx="3" cy="15" r="1.5" fill="currentColor"/>
+                <circle cx="17" cy="5" r="1.5" fill="currentColor"/>
+              </svg>
+              <span>Wire</span>
+            </button>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <div class="toolbar-group" role="group" aria-label="Component actions">
+            <button id="btnRotate" class="tool-btn" type="button" title="Rotate selected component 90° (R)" disabled>
+              <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16.5 10a6.5 6.5 0 1 1-2-4.7l2 1.9"/>
+                <path d="M16.5 3.5v3.7h-3.7"/>
+              </svg>
+              <span>Rotate</span>
+            </button>
+            <button id="btnDuplicate" class="tool-btn" type="button" title="Duplicate selected component (Ctrl+D)" disabled>
+              <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="7" y="7" width="9" height="9" rx="1.5"/>
+                <path d="M4 13V5a1.5 1.5 0 0 1 1.5-1.5H13"/>
+              </svg>
+              <span>Copy</span>
+            </button><button id="btnDelete" class="tool-btn tool-btn-danger" type="button" title="Delete selected item (Delete / Backspace)" disabled>
+              <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                <path d="M5 5l10 10M15 5 5 15"/>
+              </svg>
+              <span>Delete</span>
+            </button>
+            <button id="btnUndo" class="tool-btn" type="button" title="Undo last change (Ctrl+Z)" disabled>
+              <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7.5 6 3.5 10l4 4"/>
+                <path d="M4 10h8.5a4 4 0 0 1 0 8H10"/>
+              </svg>
+              <span>Undo</span>
+            </button>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <div class="toolbar-group" role="group" aria-label="Flow display">
+            <button id="btnFlowDir" class="tool-btn" type="button" title="Toggle current flow visualization between Conventional (+ to −) and Electron (− to +)">
+              <span id="flowDirLabel">+→− Conv.</span>
+            </button>
+            <button id="btnSnapGrid" class="tool-btn active" type="button" title="Toggle snap-to-grid alignment">
+              <span>Grid</span>
+            </button>
+          </div>
+
+          <div class="toolbar-spacer"></div>
+
+          <div class="toolbar-group zoom-group" role="group" aria-label="Zoom controls">
+            <button id="btnZoomOut" class="tool-btn icon-only" type="button" title="Zoom out">−</button>
+            <span id="zoomLabel" class="zoom-label">100%</span>
+            <button id="btnZoomIn" class="tool-btn icon-only" type="button" title="Zoom in">+</button>
+            <button id="btnFitView" class="tool-btn" type="button" title="Center and fit circuit in workspace">Fit</button>
+          </div>
         </div>
-        <svg id="circuit-svg" width="100%" height="100%">
-          <defs>
-            <pattern id="grid-pattern" width="24" height="24" patternUnits="userSpaceOnUse">
-              <circle cx="2" cy="2" r="1.1" fill="#232d42" />
-            </pattern>
-            <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation="4" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#grid-pattern)" id="bg-grid" />
-          <g id="layer-wires"></g>
-          <g id="layer-electrons"></g>
-          <g id="layer-components"></g>
-          <g id="layer-preview"></g>
-        </svg>
-      </main>
 
-      <!-- Right Inspector & Oscilloscope -->
-      <aside class="inspector">
-        <div class="panel-title">LIVE MULTIMETER</div>
-        <div class="meter-card" id="inspector-card">
-          <div class="meter-header">
-            <span id="insp-name">No Selection</span>
-            <span id="insp-type" class="tag">IDLE</span>
-          </div>
-          <div class="readouts">
-            <div class="readout-box">
-              <span class="lbl">VOLTAGE (ΔV)</span>
-              <span class="val cyan" id="read-v">0.00 V</span>
-            </div>
-            <div class="readout-box">
-              <span class="lbl">CURRENT (I)</span>
-              <span class="val amber" id="read-i">0.00 mA</span>
-            </div>
-            <div class="readout-box">
-              <span class="lbl">POWER (P)</span>
-              <span class="val emerald" id="read-p">0.00 mW</span>
-            </div>
-          </div>
+        <!-- SVG Canvas Area -->
+        <div class="canvas-stage" id="canvasStage">
+          <svg id="circuitSvg" viewBox="0 0 960 600" role="img" aria-label="Interactive circuit schematic workspace">
+            <defs>
+              <!-- Blueprint dot grid -->
+              <pattern id="gridDots" width="20" height="20" patternUnits="userSpaceOnUse">
+                <circle cx="0" cy="0" r="1.15" fill="rgba(148, 163, 184, 0.2)"/>
+              </pattern>
+              <pattern id="gridMajor" width="100" height="100" patternUnits="userSpaceOnUse">
+                <rect width="100" height="100" fill="url(#gridDots)"/>
+                <path d="M 100 0 L 0 0 0 100" fill="none" stroke="rgba(148, 163, 184, 0.08)" stroke-width="1"/>
+              </pattern>
 
-          <div id="prop-editor" class="prop-editor hidden">
-            <label id="prop-label" for="prop-slider">Value</label>
-            <div class="slider-row">
-              <input type="range" id="prop-slider" />
-              <input type="number" id="prop-input" step="any" />
+              <!-- Bulb illumination radial gradient -->
+              <radialGradient id="bulbGlowGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.95"/>
+                <stop offset="28%" stop-color="#fde047" stop-opacity="0.72"/>
+                <stop offset="60%" stop-color="#f59e0b" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+              </radialGradient><radialGradient id="bulbOverloadGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fff1f2" stop-opacity="0.98"/>
+                <stop offset="30%" stop-color="#fb7185" stop-opacity="0.75"/>
+                <stop offset="65%" stop-color="#f43f5e" stop-opacity="0.32"/>
+                <stop offset="100%" stop-color="#f43f5e" stop-opacity="0"/>
+              </radialGradient>
+
+              <!-- Glow filters -->
+              <filter id="glowAmber" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3.5" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+
+              <filter id="glowRed" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="4" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Viewport transform group (pan + zoom) -->
+            <g id="viewportGroup">
+              <!-- Infinite-feeling background grid rect -->
+              <rect id="gridBg" x="-2400" y="-2400" width="5800" height="5800" fill="url(#gridMajor)"/>
+
+              <!-- Layers in painting order -->
+              <g id="layerWires"></g>
+              <g id="layerFlow"></g>
+              <g id="layerPreview"></g>
+              <g id="layerComponents"></g>
+              <g id="layerTerminals"></g>
+            </g>
+          </svg>
+
+          <!-- Empty Workspace Overlay -->
+          <div id="emptyState" class="empty-state hidden">
+            <div class="empty-card">
+              <h3>Workspace is Empty</h3>
+              <p>Drag components from the left library, click to place them, or load a sample circuit from the top menu.</p>
+              <button id="btnLoadStarter" class="btn btn-primary" type="button">Load Starter Circuit</button>
             </div>
-            <div class="action-row">
-              <button id="btn-rotate" class="btn btn-secondary btn-sm">↻ Rotate (R)</button>
-              <button id="btn-toggle-sw" class="btn btn-secondary btn-sm hidden">Toggle Switch</button>
-              <button id="btn-delete" class="btn btn-danger btn-sm">Delete</button>
-            </div>
+          </div>
+          <!-- Toast Notifications -->
+          <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+          <!-- Bottom Workspace Hint Bar -->
+          <div class="canvas-statusbar">
+            <span id="modeHint">Select mode: drag parts, click switches to toggle, or drag any pin to wire.</span>
+            <span id="circuitCounts" class="mono">0 parts · 0 wires</span>
           </div>
         </div>
+      </section>
 
-        <div class="panel-title" style="margin-top: 16px;">OSCILLOSCOPE (PROBE)</div>
-        <div class="scope-box">
-          <canvas id="scope-canvas" width="270" height="150"></canvas>
-          <div class="scope-footer">
-            <span>Timebase: 5ms/div</span>
-            <span id="scope-peak">Peak: 0.00V</span>
-          </div>
+      <!-- RIGHT PANEL: Simulation Results & Inspector -->
+      <aside class="panel panel-right" aria-label="Simulation Results">
+        <div class="panel-header">
+          <h2>Simulation Results</h2>
+          <span id="simTimer" class="panel-tag mono">t = 0.0 s</span>
         </div>
 
-        <div class="panel-title" style="margin-top: 16px;">CIRCUIT HEALTH</div>
-        <div class="health-box" id="health-box">
-          ✅ All components operating within safe thermal limits.
+        <div class="right-scroll">
+          <!-- Circuit Continuity / Status Card -->
+          <section class="card status-card" id="circuitStatusCard">
+            <div class="status-card-head">
+              <span class="status-indicator" id="circuitStatusDot"></span>
+              <strong id="circuitStatusTitle">Ready</strong>
+            </div>
+            <p id="circuitStatusDesc" class="status-desc">Press Start to simulate the circuit.</p>
+          </section>
+
+          <!-- Key Circuit Metrics -->
+          <section class="card">
+            <div class="card-title-row">
+              <h3>Live Measurements</h3>
+              <span class="mini-badge">Real-Time</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box accent-rose">
+                <span class="metric-label">Source Voltage</span>
+                <span class="metric-value mono" id="metricVoltage">0.00 V</span>
+              </div>
+              <div class="metric-box accent-amber">
+                <span class="metric-label">Total Current</span>
+                <span class="metric-value mono" id="metricCurrent">0.00 mA</span>
+              </div>
+              <div class="metric-box accent-cyan">
+                <span class="metric-label">Eq. Resistance</span>
+                <span class="metric-value mono" id="metricResistance">— Ω</span>
+              </div>
+              <div class="metric-box accent-emerald">
+                <span class="metric-label">Total Power</span>
+                <span class="metric-value mono" id="metricPower">0.00 W</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Selected Component / Property Inspector -->
+          <section class="card" id="inspectorCard">
+            <div class="card-title-row">
+              <h3 id="inspectorTitle">Inspector</h3>
+              <span id="inspectorBadge" class="mini-badge muted">None</span>
+            </div>
+            <div id="inspectorBody" class="inspector-body">
+              <p class="muted-text">Click any component or wire on the workspace to edit its value, inspect readings, or rotate/delete it.</p>
+            </div>
+          </section>
+          <!-- Ohm's Law & Kirchhoff Verification -->
+          <section class="card">
+            <div class="card-title-row">
+              <h3>Ohm's &amp; Kirchhoff's Laws</h3>
+              <span id="lawCheckBadge" class="mini-badge muted">Idle</span>
+            </div>
+            <div class="equations-box mono" id="equationsBox">
+              <div class="eq-line">I = V / R_eq</div>
+              <div class="eq-line muted">Start simulation to inspect live calculations.</div>
+            </div>
+          </section>
+
+          <!-- Warnings & Diagnostics -->
+          <section class="card" id="warningsCard" hidden>
+            <div class="card-title-row">
+              <h3>Diagnostics</h3>
+              <span id="warningCountBadge" class="mini-badge danger">0</span>
+            </div>
+            <ul id="warningsList" class="warnings-list"></ul>
+          </section>
+
+          <!-- Per-Component Readings Table -->
+          <section class="card">
+            <div class="card-title-row">
+              <h3>Component Readings</h3>
+              <span class="mini-badge muted" id="readingsCount">0</span>
+            </div>
+            <div class="table-wrap">
+              <table class="readings-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>V</th>
+                    <th>I</th>
+                    <th>R</th>
+                    <th>P</th>
+                  </tr>
+                </thead>
+                <tbody id="readingsTableBody">
+                  <tr>
+                    <td colspan="5" class="muted-cell">No components placed.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
       </aside>
-    </div>
+    </main>
   </div>
 
   <script src="script.js"></script>
